@@ -1,0 +1,76 @@
+{
+    "name": "sharpapi/laravel-invoice-manager",
+    "description": "AI-powered Invoice Manager for Laravel. Parse invoices with SharpAPI, store every extracted field in your database, and manage them with ready-made Laravel Nova resources.",
+    "keywords": [
+        "sharpapi",
+        "laravel-invoice-manager",
+        "invoice-management",
+        "laravel-invoice",
+        "ai-invoice-parser",
+        "accounts-payable",
+        "laravel-nova",
+        "nova-resource",
+        "invoice-database",
+        "invoice-ocr",
+        "ai-powered",
+        "artificial intelligence",
+        "php",
+        "laravel",
+        "accounting",
+        "finance"
+    ],
+    "homepage": "https://github.com/sharpapi/laravel-invoice-manager",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Dawid Makowski",
+            "email": "contact@sharpapi.com",
+            "role": "Developer"
+        }
+    ],
+    "require": {
+        "php": "^8.1",
+        "ext-json": "*",
+        "laravel/framework": "^10.48.29|^11.0|^12.0|^13.0",
+        "sharpapi/laravel-invoice-parser": "^1.0"
+    },
+    "require-dev": {
+        "laravel/pint": "^1.0",
+        "orchestra/testbench": "^8.0|^9.0|^10.0",
+        "pestphp/pest": "^2.0|^3.0",
+        "pestphp/pest-plugin-laravel": "^2.0|^3.0"
+    },
+    "suggest": {
+        "laravel/nova": "Ready-made admin UI resources for managed invoices (^5.0)."
+    },
+    "autoload": {
+        "psr-4": {
+            "SharpAPI\\InvoiceManager\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "SharpAPI\\InvoiceManager\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "vendor/bin/pest",
+        "test-coverage": "vendor/bin/pest --coverage",
+        "format": "vendor/bin/pint"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "SharpAPI\\InvoiceManager\\InvoiceManagerServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

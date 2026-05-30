@@ -1,0 +1,264 @@
+[
+    {
+        "source_pages": [
+            1
+        ],
+        "document": {
+            "type": "invoice",
+            "original_type_label": "INVOICE",
+            "is_invoice": true,
+            "is_copy": false,
+            "copy_type": null
+        },
+        "invoice": {
+            "invoice_number": "INV-1688",
+            "issue_date": "2026-05-04",
+            "due_date": "2026-06-07",
+            "document_date": null,
+            "order_date": null,
+            "delivery_date": null,
+            "shipping_date": null,
+            "pricing_date": null,
+            "currency": "MYR",
+            "exchange_rate": null,
+            "page_info": "",
+            "amount_in_words": "",
+            "notes": "",
+            "remarks": "",
+            "delivery_instructions": "",
+            "terms_and_conditions": [
+                "Invoices are payable by the 7th of following calendar month from the date of the invoice.",
+                "When making Duitnow Bank Transfers for payment, please kindly indicate the CobRollers Invoice Number in the Reference Field.",
+                "Please make transfers to: L DAIRY FOODS SDN BHD, UOB BANK, 2603 04 8573"
+            ],
+            "late_payment_interest_rate": null
+        },
+        "references": {
+            "delivery_order_number": "",
+            "purchase_order_number": "PO#202605041268",
+            "sales_order_number": "",
+            "customer_reference": "",
+            "external_document_number": "",
+            "grn_number": "",
+            "route_number": "",
+            "lorry_number": "",
+            "serial_number": "",
+            "batch_number": "",
+            "other_references": [
+                {
+                    "type": "Reference",
+                    "value": "PO#202605041268"
+                }
+            ]
+        },
+        "e_invoice": {
+            "uuid": "",
+            "e_invoice_code": "",
+            "e_invoice_type": "",
+            "e_invoice_version": "",
+            "submission_id": "",
+            "submission_document_id": "",
+            "submission_long_id": "",
+            "submission_status": "",
+            "validation_datetime": null,
+            "digital_signature_present": false,
+            "validated_link": "",
+            "original_e_invoice_ref": "",
+            "qr_code_present": false
+        },
+        "seller": {
+            "name": "L Dairy Foods Sdn Bhd",
+            "trade_name": "",
+            "registration_number": "202001017116 (1373436-M).",
+            "tin": "",
+            "sst_id": "",
+            "gst_id": "",
+            "vat_id": "",
+            "msic_code": "",
+            "business_activity": "",
+            "address": {
+                "street_line_1": "22A, Jalan SS21/35",
+                "street_line_2": "Damansara Utama",
+                "city": "PETALING JAYA",
+                "state": "SELANGOR",
+                "postcode": "47400",
+                "country": "MY"
+            },
+            "phone": "+60 12 609 4092",
+            "fax": "",
+            "email": "",
+            "website": "",
+            "bank_details": [
+                {
+                    "bank_name": "UOB BANK",
+                    "account_name": "L DAIRY FOODS SDN BHD",
+                    "account_number": "2603 04 8573",
+                    "sort_code": "",
+                    "swift_code": "",
+                    "iban": ""
+                }
+            ],
+            "contact_person": {
+                "name": "Biren Mohan/Viresh Sinha",
+                "role": "",
+                "phone": "",
+                "email": ""
+            }
+        },
+        "buyer": {
+            "name": "Kenny Hills Bakers @ TRX on the Park - The Exchange TRX",
+            "trade_name": "",
+            "registration_number": "",
+            "tin": "",
+            "brn": "",
+            "sst_id": "",
+            "gst_id": "",
+            "vat_id": "",
+            "customer_account_number": "",
+            "billing_address": {
+                "location_name": "Kenny Hills Bakers @ TRX on the Park - The Exchange TRX",
+                "street_line_1": "PL05/PL06/L04, Park Level",
+                "street_line_2": "Persiaran TRX",
+                "city": "Kuala Lumpur",
+                "state": "Kuala Lumpur",
+                "postcode": "55188",
+                "country": "MY"
+            },
+            "delivery_address": {
+                "recipient_name": "",
+                "location_name": "Kenny Hills Bakers @ TRX on the Park - The Exchange TRX",
+                "street_line_1": "PL05/PL06/L04, Park Level",
+                "street_line_2": "Persiaran TRX",
+                "city": "Kuala Lumpur",
+                "state": "Kuala Lumpur",
+                "postcode": "55188",
+                "country": "MY"
+            },
+            "delivery_address_same_as_billing": true,
+            "phone": "",
+            "fax": "",
+            "email": "",
+            "attention_to": {
+                "name": "",
+                "phone": "",
+                "email": ""
+            }
+        },
+        "sales_info": {
+            "salesperson_name": "",
+            "salesperson_code": "",
+            "salesperson_phone": "",
+            "sales_agent": "",
+            "sales_location": "",
+            "sales_department": "",
+            "outlet_name": "Kenny Hills Bakers @ TRX on the Park - The Exchange TRX"
+        },
+        "financials": {
+            "subtotal": 373,
+            "gross_amount": 373,
+            "total_discount_amount": null,
+            "shipping_charge": null,
+            "delivery_fee": 25,
+            "total_excl_tax": 373,
+            "total_tax_amount": null,
+            "service_tax_amount": null,
+            "total_incl_tax": 373,
+            "rounding_adjustment": null,
+            "total_payable": 373,
+            "amount_paid": null,
+            "amount_due": 373,
+            "tax_details": [
+                {
+                    "tax_type": "",
+                    "tax_rate": null,
+                    "taxable_amount": null,
+                    "tax_amount": null
+                }
+            ]
+        },
+        "line_items": [
+            {
+                "line_number": 1,
+                "item_code": "",
+                "stock_code": "",
+                "barcode": "",
+                "description": "Whole Peeled Tomatoes (2.5kg)",
+                "classification_code": "",
+                "country_of_origin": "",
+                "quantity": 12,
+                "free_quantity": null,
+                "unit_of_measure": "",
+                "unit_of_measure_raw": "",
+                "pack_size": "",
+                "total_units": null,
+                "weight": 2.5,
+                "weight_uom": "kg",
+                "unit_price": 29,
+                "discount_percent": null,
+                "discount_amount": null,
+                "subtotal": 348,
+                "tax_rate": null,
+                "tax_type": "",
+                "tax_amount": null,
+                "total_excl_tax": 348,
+                "total_incl_tax": 348,
+                "expiry_date": null,
+                "batch_lot_number": "",
+                "service_start_date": null,
+                "service_end_date": null
+            },
+            {
+                "line_number": 2,
+                "item_code": "",
+                "stock_code": "",
+                "barcode": "",
+                "description": "Grab/Lalamove",
+                "classification_code": "",
+                "country_of_origin": "",
+                "quantity": 1,
+                "free_quantity": null,
+                "unit_of_measure": "",
+                "unit_of_measure_raw": "",
+                "pack_size": "",
+                "total_units": null,
+                "weight": null,
+                "weight_uom": "",
+                "unit_price": 25,
+                "discount_percent": null,
+                "discount_amount": null,
+                "subtotal": 25,
+                "tax_rate": null,
+                "tax_type": "",
+                "tax_amount": null,
+                "total_excl_tax": 25,
+                "total_incl_tax": 25,
+                "expiry_date": null,
+                "batch_lot_number": "",
+                "service_start_date": null,
+                "service_end_date": null
+            }
+        ],
+        "payment": {
+            "payment_terms": "payable by the 7th of following calendar month from the date of the invoice",
+            "payment_terms_days": null,
+            "payment_method": "bank_transfer",
+            "payment_date": null,
+            "payment_reference": "",
+            "jompay_biller_code": "",
+            "jompay_ref_1": ""
+        },
+        "logistics": {
+            "shipping_method": "",
+            "vehicle_number": "",
+            "driver_name": "",
+            "delivery_zone": "",
+            "delivery_time_constraint": "",
+            "carton_count": null,
+            "total_volume": null,
+            "total_weight": null,
+            "goods_received_confirmation": false,
+            "received_by": "",
+            "receiver_signature_present": false
+        }
+    }
+]
