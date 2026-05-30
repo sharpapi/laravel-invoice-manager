@@ -11,6 +11,42 @@
 
 You run one command. You get a fully populated `invoices` table with line items, tax details, seller and buyer parties, bank details, and the complete raw payload, all related and ready to query.
 
+## Architecture at a glance
+
+```mermaid
+flowchart TB
+    FILE["Invoice file<br/>PDF / JPG / PNG / TIFF / DOC / DOCX"]
+    CLI["Artisan command<br/>invoice-manager:import"]
+    JOB["Queued job<br/>ParseAndStoreInvoiceJob"]
+    PS["InvoiceParserService<br/>(sharpapi/laravel-invoice-parser)"]
+    API[("SharpAPI<br/>Invoice Parser API")]
+    IMP["InvoiceImporter<br/>map + persist<br/>(DB transaction, idempotent)"]
+    DB[("Database<br/>invoice_* tables")]
+    EVT(["InvoiceImported event"])
+    NOVA["Laravel Nova admin<br/>(optional, auto-registered)"]
+    APP["Your code:<br/>storeMany(result)"]
+
+    FILE --> CLI
+    FILE --> JOB
+    CLI --> PS
+    JOB --> PS
+    PS -->|"parseInvoice()"| API
+    API -->|"fetchResults(): result JSON"| PS
+    CLI --> IMP
+    JOB --> IMP
+    APP --> IMP
+    IMP --> DB
+    IMP --> EVT
+    DB --> NOVA
+
+    classDef pkg fill:#eef6ff,stroke:#3b82f6,color:#0b3a82;
+    classDef ext fill:#fff7ed,stroke:#fb923c,color:#7c2d12;
+    class CLI,JOB,IMP,EVT,NOVA pkg;
+    class PS,API ext;
+```
+
+This package owns the blue boxes: the import command and job, the `InvoiceImporter`, the `InvoiceImported` event, and the optional Nova admin. The parsing itself is delegated to `sharpapi/laravel-invoice-parser`, which calls the SharpAPI endpoint. See [How an import flows](#how-an-import-flows) for the runtime sequence and [Data model](#data-model-all-tables-and-fields) for the full schema.
+
 ---
 
 ## Why this exists (the value)
@@ -192,9 +228,42 @@ public function handle(InvoiceImported $event): void
 
 ---
 
-## Database schema overview
+## How an import flows
 
-All tables use the configurable `invoice_` prefix.
+```mermaid
+sequenceDiagram
+    autonumber
+    participant App as Your app (command or job)
+    participant Parser as InvoiceParserService
+    participant API as SharpAPI
+    participant Importer as InvoiceImporter
+    participant DB as Database
+    participant Event as InvoiceImported
+
+    App->>Parser: parseInvoice(filePath)
+    Parser->>API: POST /finance/parse_invoice
+    API-->>Parser: status_url
+    App->>Parser: fetchResults(status_url)
+    Parser->>API: poll until job done
+    API-->>Parser: result JSON (array of invoices)
+    App->>Importer: storeMany(result, meta)
+    loop each invoice element
+        Importer->>DB: begin transaction
+        Importer->>DB: upsert invoice (idempotent on sharp_api_job_id)
+        Importer->>DB: insert parties, bank details, line items, tax details
+        Importer->>DB: commit
+        Importer-)Event: dispatch(InvoiceImported)
+    end
+    Importer-->>App: Collection of Invoice models
+```
+
+On import the mapper coerces empty strings to `null`, numeric strings to numbers, and date strings to Carbon dates. The whole element is also stored verbatim in `raw_payload` for lossless re-processing.
+
+---
+
+## Data model (all tables and fields)
+
+All tables use the configurable `invoice_` prefix (shown without the prefix below). Money columns are `decimal(15,2)`, dates are real `date` columns, and empty strings from the API are coerced to `null`.
 
 | Table | Holds |
 |-------|-------|
@@ -204,7 +273,212 @@ All tables use the configurable `invoice_` prefix.
 | `invoice_line_items` | Every line item, with money and quantities as decimals and date fields as real dates. |
 | `invoice_tax_details` | Tax breakdown rows (type, rate, taxable amount, tax amount). |
 
-Money columns are `decimal(15,2)`, dates are real `date` columns, and empty strings from the API are coerced to `null`.
+```mermaid
+erDiagram
+    invoices ||--o{ invoice_parties : "parties (seller, buyer)"
+    invoices ||--o{ invoice_line_items : lineItems
+    invoices ||--o{ invoice_tax_details : taxDetails
+    invoice_parties ||--o{ invoice_bank_details : bankDetails
+
+    invoices {
+        bigint id PK
+        uuid uuid "indexed"
+        string sharp_api_job_id UK "nullable; idempotency key"
+        string source_file_path "nullable"
+        string source_file_name "nullable"
+        string document_type
+        string original_type_label
+        boolean is_invoice
+        boolean is_copy
+        string copy_type
+        string invoice_number "indexed"
+        date issue_date "indexed"
+        date due_date
+        date document_date
+        date order_date
+        date delivery_date
+        date shipping_date
+        date pricing_date
+        string currency "3 chars"
+        decimal exchange_rate "15,6"
+        string page_info
+        text amount_in_words
+        text notes
+        text remarks
+        text delivery_instructions
+        decimal late_payment_interest_rate "8,4"
+        json terms_and_conditions
+        decimal subtotal "15,2"
+        decimal gross_amount "15,2"
+        decimal total_discount_amount "15,2"
+        decimal shipping_charge "15,2"
+        decimal delivery_fee "15,2"
+        decimal total_excl_tax "15,2"
+        decimal total_tax_amount "15,2"
+        decimal service_tax_amount "15,2"
+        decimal total_incl_tax "15,2"
+        decimal rounding_adjustment "15,2"
+        decimal total_payable "15,2"
+        decimal amount_paid "15,2"
+        decimal amount_due "15,2"
+        json references
+        json e_invoice
+        json sales_info
+        json payment
+        json logistics
+        json source_pages
+        json raw_payload
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    invoice_parties {
+        bigint id PK
+        bigint invoice_id FK
+        string role "seller or buyer"
+        string name
+        string trade_name
+        string registration_number
+        string tin
+        string brn
+        string sst_id
+        string gst_id
+        string vat_id
+        string msic_code
+        string business_activity
+        string customer_account_number
+        string billing_location_name
+        string billing_recipient_name
+        string billing_street_line_1
+        string billing_street_line_2
+        string billing_city
+        string billing_state
+        string billing_postcode
+        string billing_country
+        string delivery_recipient_name
+        string delivery_location_name
+        string delivery_street_line_1
+        string delivery_street_line_2
+        string delivery_city
+        string delivery_state
+        string delivery_postcode
+        string delivery_country
+        boolean delivery_address_same_as_billing
+        string phone
+        string fax
+        string email
+        string website
+        json contact_person
+        json attention_to
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    invoice_bank_details {
+        bigint id PK
+        bigint invoice_party_id FK
+        string bank_name
+        string account_name
+        string account_number
+        string sort_code
+        string swift_code
+        string iban
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    invoice_line_items {
+        bigint id PK
+        bigint invoice_id FK
+        integer line_number "indexed"
+        string item_code
+        string stock_code
+        string barcode
+        text description
+        string classification_code
+        string country_of_origin
+        decimal quantity "15,4"
+        decimal free_quantity "15,4"
+        string unit_of_measure
+        string unit_of_measure_raw
+        string pack_size
+        decimal total_units "15,4"
+        decimal weight "15,4"
+        string weight_uom
+        decimal unit_price "15,4"
+        decimal discount_percent "8,4"
+        decimal discount_amount "15,2"
+        decimal subtotal "15,2"
+        decimal tax_rate "8,4"
+        string tax_type
+        decimal tax_amount "15,2"
+        decimal total_excl_tax "15,2"
+        decimal total_incl_tax "15,2"
+        date expiry_date
+        string batch_lot_number
+        date service_start_date
+        date service_end_date
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    invoice_tax_details {
+        bigint id PK
+        bigint invoice_id FK
+        string tax_type
+        decimal tax_rate "8,4"
+        decimal taxable_amount "15,2"
+        decimal tax_amount "15,2"
+        timestamp created_at
+        timestamp updated_at
+    }
+```
+
+---
+
+## Eloquent models
+
+The package ships five Eloquent models (namespace `SharpAPI\InvoiceManager\Models`). Each can be swapped for your own subclass via the `models.*` config keys.
+
+```mermaid
+classDiagram
+    class Invoice {
+        +lineItems() HasMany
+        +taxDetails() HasMany
+        +parties() HasMany
+        +seller() HasOne
+        +buyer() HasOne
+        +getTotalAttribute() string
+    }
+    class InvoiceParty {
+        +invoice() BelongsTo
+        +bankDetails() HasMany
+        +scopeSellers() Builder
+        +scopeBuyers() Builder
+    }
+    class InvoiceBankDetail {
+        +party() BelongsTo
+    }
+    class InvoiceLineItem {
+        +invoice() BelongsTo
+    }
+    class InvoiceTaxDetail {
+        +invoice() BelongsTo
+    }
+    Invoice "1" --> "*" InvoiceLineItem : lineItems
+    Invoice "1" --> "*" InvoiceTaxDetail : taxDetails
+    Invoice "1" --> "*" InvoiceParty : parties
+    Invoice "1" --> "1" InvoiceParty : seller / buyer
+    InvoiceParty "1" --> "*" InvoiceBankDetail : bankDetails
+```
+
+| Model | Backing table | Config key | Relationships and helpers |
+|-------|---------------|------------|---------------------------|
+| `Invoice` | `invoices` | `models.invoice` | `lineItems`, `taxDetails`, `parties`, `seller`, `buyer`, `total` accessor |
+| `InvoiceParty` | `invoice_parties` | `models.party` | `invoice`, `bankDetails`, `sellers()` / `buyers()` scopes |
+| `InvoiceBankDetail` | `invoice_bank_details` | `models.bank_detail` | `party` |
+| `InvoiceLineItem` | `invoice_line_items` | `models.line_item` | `invoice` |
+| `InvoiceTaxDetail` | `invoice_tax_details` | `models.tax_detail` | `invoice` |
 
 ---
 
@@ -251,7 +525,31 @@ If [Laravel Nova](https://nova.laravel.com/) is installed and `nova.enabled` is 
 
 If Nova is not installed, nothing happens and the rest of the package works exactly the same.
 
-> Nova admin screenshot placeholder. Add a screenshot of the Invoice detail view here.
+The package ships five Nova resources (namespace `SharpAPI\InvoiceManager\Nova`), listed separately from the Eloquent models above. Only the top-level **Invoice** resource appears in the navigation; the rest are exposed as related (HasMany) sub-resources from the invoice detail view.
+
+```mermaid
+flowchart TB
+    INV["Invoice resource<br/>navigation group: Invoices<br/>index: invoice #, seller, buyer, currency, total, issue date<br/>panels: Document, Invoice, Financials, Raw Groups"]
+    PARTY["InvoiceParty resource<br/>hidden from navigation"]
+    LI["InvoiceLineItem resource<br/>hidden from navigation"]
+    TAX["InvoiceTaxDetail resource<br/>hidden from navigation"]
+    BANK["InvoiceBankDetail resource<br/>hidden from navigation"]
+
+    INV -->|"HasMany lineItems"| LI
+    INV -->|"HasMany taxDetails"| TAX
+    INV -->|"HasMany parties"| PARTY
+    PARTY -->|"HasMany bankDetails"| BANK
+```
+
+| Nova resource | Backing model | In navigation | Key fields and panels |
+|---------------|---------------|---------------|-----------------------|
+| `Nova\Invoice` | `Invoice` | Yes (group "Invoices") | Index: invoice number, seller, buyer, currency, total, issue date. Detail panels: Document, Invoice, Financials, Raw Groups (references, e-invoice, payment, logistics, sales info, raw payload as read-only code fields). HasMany: line items, tax details, parties. |
+| `Nova\InvoiceParty` | `InvoiceParty` | No (sub-resource) | Role, name, VAT id, registration number, addresses, contact JSON. HasMany bank details. |
+| `Nova\InvoiceLineItem` | `InvoiceLineItem` | No (sub-resource) | Line number, description, quantity, unit price, subtotal, tax, totals, codes, expiry date. |
+| `Nova\InvoiceTaxDetail` | `InvoiceTaxDetail` | No (sub-resource) | Tax type, rate, taxable amount, tax amount. |
+| `Nova\InvoiceBankDetail` | `InvoiceBankDetail` | No (sub-resource) | Bank name, account name, account number, SWIFT, IBAN. |
+
+To point the admin at your own customized resource, set `nova.resource` in the config to your subclass. The sub-resources are registered automatically alongside it.
 
 ---
 
