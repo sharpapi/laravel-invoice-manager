@@ -24,11 +24,16 @@ class InvoiceImporter
     /**
      * Store one invoice element (the object found inside the API `result[]`).
      *
-     * @param  array  $result  One invoice element from the SharpAPI result array.
+     * Accepts either an associative array or a stdClass: the SharpAPI SDK
+     * returns array elements for some result shapes and objects for others.
+     *
+     * @param  array|object  $result  One invoice element from the SharpAPI result.
      * @param  array  $meta  Optional: sharp_api_job_id, source_file_path, source_file_name.
      */
-    public function store(array $result, array $meta = []): Invoice
+    public function store(array|object $result, array $meta = []): Invoice
     {
+        $result = $this->normalize($result);
+
         return DB::transaction(function () use ($result, $meta): Invoice {
             $invoiceClass = Config::model('invoice', Invoice::class);
 
@@ -80,13 +85,29 @@ class InvoiceImporter
         $multiple = count($elements) > 1;
         $baseJobId = $meta['sharp_api_job_id'] ?? null;
 
-        return collect($elements)->map(function (array $element, int $index) use ($meta, $multiple, $baseJobId): Invoice {
+        return collect($elements)->map(function (array|object $element, int $index) use ($meta, $multiple, $baseJobId): Invoice {
             if ($baseJobId !== null && $multiple) {
                 $meta['sharp_api_job_id'] = "{$baseJobId}-{$index}";
             }
 
             return $this->store($element, $meta);
         });
+    }
+
+    /**
+     * Normalize an element to a deep associative array. Handles stdClass
+     * elements (and nested objects) returned by the SharpAPI SDK.
+     */
+    protected function normalize(array|object $result): array
+    {
+        if (is_array($result)) {
+            return $result;
+        }
+
+        /** @var array $decoded */
+        $decoded = json_decode(json_encode($result) ?: '[]', true);
+
+        return is_array($decoded) ? $decoded : [];
     }
 
     /**

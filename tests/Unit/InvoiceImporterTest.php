@@ -129,3 +129,16 @@ it('stores many invoice elements from a result array', function () {
     expect($invoices)->toHaveCount(1)
         ->and(Invoice::count())->toBe(1);
 });
+
+it('accepts stdClass elements as returned by the live SDK', function () {
+    // The SharpAPI SDK returns stdClass elements for some result shapes.
+    $asObject = json_decode(json_encode($this->element));
+
+    $invoice = $this->importer->store($asObject, ['sharp_api_job_id' => 'job-obj']);
+
+    expect(Invoice::count())->toBe(1)
+        ->and($invoice->invoice_number)->toBe('INV-1688')
+        ->and($invoice->lineItems)->toHaveCount(2)
+        ->and($invoice->seller->name)->toBe('L Dairy Foods Sdn Bhd')
+        ->and($invoice->raw_payload)->toBeArray();
+});
