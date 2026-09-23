@@ -2,6 +2,12 @@
 
 All notable changes to `sharpapi/laravel-invoice-manager` will be documented in this file.
 
+## v1.2.0 - 2026-09-23
+
+- `ParseAndStoreInvoiceJob` and `invoice-manager:import --sync` now fail when SharpAPI reports the parse as `failed`. Before, the SDK returned the failed job without throwing and the job finished "successfully" with nothing stored.
+- Deprecated the unused `$language` argument of `ParseAndStoreInvoiceJob` and the `--language` option of `invoice-manager:import`. The SharpAPI invoice parser takes no language hint, so the value was never sent. Both are still accepted and will be removed in the next major version.
+- Model relationships now name their foreign keys (`invoice_id`, `invoice_party_id`) explicitly, so `models.*` subclasses with a different class name (for example `App\Models\PurchaseInvoice`) no longer break imports and relations.
+
 ## v1.1.0 - 2026-05-30
 
 - Raised the minimum PHP requirement to `^8.2`. PHP 8.1 is no longer supported because the test tooling (Pest / paratest) requires PHP 8.2+.

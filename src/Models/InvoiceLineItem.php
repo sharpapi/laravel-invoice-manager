@@ -40,6 +40,6 @@ class InvoiceLineItem extends Model
 
     public function invoice(): BelongsTo
     {
-        return $this->belongsTo(Config::model('invoice', Invoice::class));
+        return $this->belongsTo(Config::model('invoice', Invoice::class), 'invoice_id');
     }
 }

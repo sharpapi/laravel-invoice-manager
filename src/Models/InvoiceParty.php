@@ -36,12 +36,12 @@ class InvoiceParty extends Model
 
     public function invoice(): BelongsTo
     {
-        return $this->belongsTo(Config::model('invoice', Invoice::class));
+        return $this->belongsTo(Config::model('invoice', Invoice::class), 'invoice_id');
     }
 
     public function bankDetails(): HasMany
     {
-        return $this->hasMany(Config::model('bank_detail', InvoiceBankDetail::class));
+        return $this->hasMany(Config::model('bank_detail', InvoiceBankDetail::class), 'invoice_party_id');
     }
 
     public function scopeSellers(Builder $query): Builder

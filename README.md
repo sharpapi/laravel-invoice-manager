@@ -103,7 +103,7 @@ Install the manager and the parser comes with it.
 
 ## Requirements
 
-- PHP >= 8.1
+- PHP >= 8.2
 - Laravel >= 10.48.29
 - A SharpAPI API key (free to start at [SharpAPI.com](https://sharpapi.com/))
 - Laravel Nova (optional, only if you want the admin UI)
@@ -182,6 +182,10 @@ ParseAndStoreInvoiceJob::dispatch('/path/to/invoice.pdf');
 
 The job parses the file with SharpAPI, then persists every invoice in the result. Configure the queue connection and name in `config/sharpapi-invoice-manager.php`.
 
+Pass a local file path the worker can read. If SharpAPI reports the parse as `failed`, the job throws a `RuntimeException` and stores nothing, so it shows up in your failed jobs.
+
+The second constructor argument, `$language`, is deprecated and ignored: the SharpAPI invoice parser takes no language hint. It is still accepted so existing `dispatch()` calls keep working. The same goes for the command's `--language` option.
+
 ### 3. Service (full control)
 
 If you already have a parse result (for example from a webhook), store it directly:
@@ -196,7 +200,12 @@ $importer = app(InvoiceImporter::class);
 $statusUrl = $parser->parseInvoice('/path/to/invoice.pdf');
 $job = $parser->fetchResults($statusUrl);
 
-$invoices = $importer->storeMany($job->getResultArray(), [
+if ($job->status === 'failed') {
+    // fetchResults() does not throw on a failed parse
+    throw new RuntimeException("Invoice parse {$job->id} failed.");
+}
+
+$invoices = $importer->storeMany(json_decode($job->getResultJson(), true), [
     'sharp_api_job_id' => $job->id,
     'source_file_path' => '/path/to/invoice.pdf',
     'source_file_name' => 'invoice.pdf',
@@ -515,7 +524,7 @@ return [
 ];
 ```
 
-Point any `models.*` entry at your own subclass to add behaviour without forking the package.
+Point any `models.*` entry at your own subclass of the package model to add behaviour without forking the package. The subclass may have any class name: the relationships use the package's foreign keys (`invoice_id`, `invoice_party_id`) explicitly.
 
 ---
 

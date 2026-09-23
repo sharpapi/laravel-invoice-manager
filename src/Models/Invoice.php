@@ -64,28 +64,28 @@ class Invoice extends Model
 
     public function lineItems(): HasMany
     {
-        return $this->hasMany(Config::model('line_item', InvoiceLineItem::class));
+        return $this->hasMany(Config::model('line_item', InvoiceLineItem::class), 'invoice_id');
     }
 
     public function taxDetails(): HasMany
     {
-        return $this->hasMany(Config::model('tax_detail', InvoiceTaxDetail::class));
+        return $this->hasMany(Config::model('tax_detail', InvoiceTaxDetail::class), 'invoice_id');
     }
 
     public function parties(): HasMany
     {
-        return $this->hasMany(Config::model('party', InvoiceParty::class));
+        return $this->hasMany(Config::model('party', InvoiceParty::class), 'invoice_id');
     }
 
     public function seller(): HasOne
     {
-        return $this->hasOne(Config::model('party', InvoiceParty::class))
+        return $this->hasOne(Config::model('party', InvoiceParty::class), 'invoice_id')
             ->where('role', InvoiceParty::ROLE_SELLER);
     }
 
     public function buyer(): HasOne
     {
-        return $this->hasOne(Config::model('party', InvoiceParty::class))
+        return $this->hasOne(Config::model('party', InvoiceParty::class), 'invoice_id')
             ->where('role', InvoiceParty::ROLE_BUYER);
     }
 
