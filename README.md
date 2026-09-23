@@ -572,6 +572,20 @@ The suite runs fully offline against a committed fixture using Orchestra Testben
 
 ---
 
+## AI agents (Laravel Boost)
+
+This package ships [Laravel Boost](https://github.com/laravel/boost) resources: a short guideline that is always loaded, and an on-demand `sharpapi-invoice-manager` skill covering the import flow, queueing, events, model and Nova customization, and testing. Boost 2 or newer is required.
+
+```bash
+composer require laravel/boost --dev
+php artisan boost:install             # first time
+php artisan boost:update --discover   # already using Boost
+```
+
+Select `sharpapi/laravel-invoice-manager` when Boost asks which packages to include.
+
+---
+
 ## Suggested GitHub topics
 
 `laravel-invoice-manager`, `invoice-management`, `laravel-invoice`, `ai-invoice-parser`, `accounts-payable`, `laravel-nova`, `nova-resource`, `invoice-database`, `invoice-ocr`, `sharpapi`
