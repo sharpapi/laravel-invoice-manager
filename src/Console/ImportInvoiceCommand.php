@@ -17,7 +17,7 @@ class ImportInvoiceCommand extends Command
 {
     protected $signature = 'invoice-manager:import
         {path : Path to the invoice file (PDF/TIFF/JPG/PNG)}
-        {--language=English : Language hint passed to the parser}
+        {--language=English : Deprecated and ignored: the SharpAPI invoice parser takes no language hint}
         {--sync : Parse and store inline instead of dispatching a queued job}';
 
     protected $description = 'Parse an invoice file with SharpAPI and store every extracted field in the database';
@@ -56,7 +56,8 @@ class ImportInvoiceCommand extends Command
             $statusUrl = $parser->parseInvoice($path);
             $job = $parser->fetchResults($statusUrl);
 
-            $result = $job->getResultArray();
+            // The SDK returns a failed job without throwing, so check the status.
+            $result = $job->status === 'failed' ? null : $job->getResultArray();
 
             if ($result === null) {
                 $this->error("SharpAPI returned no result (status: {$job->status}).");

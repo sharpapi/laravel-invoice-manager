@@ -16,11 +16,11 @@ uses(RefreshDatabase::class);
 /**
  * Bind a fake parser that returns the committed fixture without any HTTP call.
  */
-function bindFakeParser(array $resultList): void
+function bindFakeParser(array $resultList, string $status = 'success'): void
 {
-    $fake = new class($resultList) extends InvoiceParserService
+    $fake = new class($resultList, $status) extends InvoiceParserService
     {
-        public function __construct(private array $resultList)
+        public function __construct(private array $resultList, private string $status)
         {
             // Intentionally skip the parent constructor: no API key / HTTP setup.
         }
@@ -35,7 +35,7 @@ function bindFakeParser(array $resultList): void
             return new SharpApiJob(
                 id: 'fake-job-id',
                 type: 'invoice_parse',
-                status: 'success',
+                status: $this->status,
                 result: (object) $this->resultList,
             );
         }
@@ -99,4 +99,43 @@ it('runs the queued job end to end', function () {
 
     expect(Invoice::count())->toBe(1)
         ->and(Invoice::first()->invoice_number)->toBe('INV-1688');
+});
+
+it('fails the queued job when SharpAPI reports a failed parse', function () {
+    // The SDK returns a failed job without throwing; its result is an empty object.
+    bindFakeParser([], 'failed');
+
+    $job = new ParseAndStoreInvoiceJob($this->tmpFile);
+
+    expect(fn () => $job->handle(app(InvoiceParserService::class), app(InvoiceImporter::class)))
+        ->toThrow(RuntimeException::class, 'status: failed');
+
+    expect(Invoice::count())->toBe(0);
+});
+
+it('fails the --sync command when SharpAPI reports a failed parse', function () {
+    bindFakeParser([], 'failed');
+
+    $this->artisan('invoice-manager:import', [
+        'path' => $this->tmpFile,
+        '--sync' => true,
+    ])->assertFailed();
+
+    expect(Invoice::count())->toBe(0);
+});
+
+it('still accepts the deprecated language argument without passing it on', function () {
+    Queue::fake();
+
+    $this->artisan('invoice-manager:import', [
+        'path' => $this->tmpFile,
+        '--language' => 'Polish',
+    ])->assertSuccessful();
+
+    Queue::assertPushed(ParseAndStoreInvoiceJob::class, fn (ParseAndStoreInvoiceJob $job) => $job->filePath === $this->tmpFile);
+
+    $job = new ParseAndStoreInvoiceJob($this->tmpFile, 'Polish', ['source_file_name' => 'custom.pdf']);
+    $job->handle(app(InvoiceParserService::class), app(InvoiceImporter::class));
+
+    expect(Invoice::first()->source_file_name)->toBe('custom.pdf');
 });

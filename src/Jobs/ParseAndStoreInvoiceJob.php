@@ -27,7 +27,10 @@ class ParseAndStoreInvoiceJob implements ShouldQueue
     use SerializesModels;
 
     /**
-     * @param  string  $filePath  Absolute path to the invoice file (PDF/TIFF/JPG/PNG).
+     * @param  string  $filePath  Absolute path to a local invoice file (PDF/TIFF/JPG/PNG).
+     * @param  string|null  $language  Deprecated and unused: the SharpAPI invoice parser takes no
+     *                                 language hint. Still accepted so existing dispatch calls keep
+     *                                 working; it will be removed in the next major version.
      * @param  array  $meta  Extra metadata merged into the stored invoice.
      */
     public function __construct(
@@ -44,7 +47,8 @@ class ParseAndStoreInvoiceJob implements ShouldQueue
         $statusUrl = $parser->parseInvoice($this->filePath);
         $job = $parser->fetchResults($statusUrl);
 
-        $result = $job->getResultArray();
+        // The SDK returns a failed job without throwing, so check the status.
+        $result = $job->status === 'failed' ? null : $job->getResultArray();
 
         if ($result === null) {
             throw new RuntimeException(
