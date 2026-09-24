@@ -182,7 +182,15 @@ ParseAndStoreInvoiceJob::dispatch('/path/to/invoice.pdf');
 
 The job parses the file with SharpAPI, then persists every invoice in the result. Configure the queue connection and name in `config/sharpapi-invoice-manager.php`.
 
-Pass a local file path the worker can read. If SharpAPI reports the parse as `failed`, the job throws a `RuntimeException` and stores nothing, so it shows up in your failed jobs.
+Pass a local file path the worker can read. If SharpAPI reports the parse as `failed`, the job throws a `RuntimeException` and stores nothing, so it shows up in your failed jobs (and `failed()` logs the file path and error).
+
+The job waits while SharpAPI parses the file: `fetchResults()` polls for up to `SHARP_API_JOB_STATUS_POLLING_WAIT` seconds (default 180). So the job sets its own timeout, `queue.timeout`, which defaults to that polling wait plus 60 seconds (240). Your worker or Horizon supervisor `timeout` and the queue connection's `retry_after` must still be at least the job timeout, otherwise the worker kills the job mid-poll or hands it to a second worker:
+
+```bash
+php artisan queue:work --timeout=240
+```
+
+`queue.tries` defaults to 1, because every retry re-submits the invoice to SharpAPI and uses quota again. A timed-out job is marked failed instead of being retried.
 
 The second constructor argument, `$language`, is deprecated and ignored: the SharpAPI invoice parser takes no language hint. It is still accepted so existing `dispatch()` calls keep working. The same goes for the command's `--language` option.
 
@@ -507,6 +515,10 @@ return [
     'queue' => [
         'connection' => env('INVOICE_MANAGER_QUEUE_CONNECTION'),
         'name' => env('INVOICE_MANAGER_QUEUE'),
+        // null = sharpapi-invoice-parser polling wait + 60 seconds
+        'timeout' => env('INVOICE_MANAGER_QUEUE_TIMEOUT'),
+        // each retry re-submits the invoice to SharpAPI
+        'tries' => env('INVOICE_MANAGER_QUEUE_TRIES', 1),
     ],
 
     'nova' => [

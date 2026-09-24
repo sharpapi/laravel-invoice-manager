@@ -46,10 +46,21 @@ return [
     | Connection and queue name used by ParseAndStoreInvoiceJob. Leave null to
     | use the application defaults.
     |
+    | "timeout" is the job's own $timeout in seconds. The job blocks while the
+    | SharpAPI SDK polls for the result (sharpapi-invoice-parser's
+    | api_job_status_polling_wait, default 180), so leave it null to use that
+    | polling wait plus a 60 second margin. Your worker / Horizon timeout and
+    | the connection's retry_after must still be at least this value.
+    |
+    | "tries" stays low on purpose: every retry re-submits the invoice to
+    | SharpAPI and uses quota again.
+    |
     */
     'queue' => [
         'connection' => env('INVOICE_MANAGER_QUEUE_CONNECTION'),
         'name' => env('INVOICE_MANAGER_QUEUE'),
+        'timeout' => env('INVOICE_MANAGER_QUEUE_TIMEOUT'),
+        'tries' => env('INVOICE_MANAGER_QUEUE_TRIES', 1),
     ],
 
     /*

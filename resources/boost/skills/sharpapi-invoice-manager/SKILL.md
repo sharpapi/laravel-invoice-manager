@@ -26,17 +26,19 @@ Namespace: `SharpAPI\InvoiceManager\`. It builds on `sharpapi/laravel-invoice-pa
    INVOICE_MANAGER_ON_DUPLICATE=update           # update | skip | new
    INVOICE_MANAGER_QUEUE_CONNECTION=             # optional, null = app default
    INVOICE_MANAGER_QUEUE=                        # optional queue name
+   INVOICE_MANAGER_QUEUE_TIMEOUT=                # optional job timeout, null = polling wait + 60
+   INVOICE_MANAGER_QUEUE_TRIES=1                 # each retry re-submits the invoice (quota)
    INVOICE_MANAGER_NOVA=true                     # register Nova resources when Nova is installed
    ```
 3. `php artisan migrate`. Migrations are loaded from the package; publishing them is optional (`--tag=sharpapi-invoice-manager-migrations`).
 4. Optional: `php artisan vendor:publish --tag=sharpapi-invoice-manager-config`.
-5. Run a queue worker whose timeout is above the polling wait (see Gotchas).
+5. The job sets its own `$timeout`; make sure the worker / Horizon timeout and the connection's `retry_after` are at least that value (see Gotchas).
 
 ## API & config reference
 
 | Class / command | Signature | Notes |
 |---|---|---|
-| `Jobs\ParseAndStoreInvoiceJob` | `__construct(string $filePath, ?string $language = null, array $meta = [])` | `ShouldQueue`. `handle(InvoiceParserService, InvoiceImporter)`: `parseInvoice()`, `fetchResults()`, then `storeMany()`. Throws `RuntimeException` on a `failed` parse. `$language` is deprecated and ignored. Connection and queue come from `queue.*` config. |
+| `Jobs\ParseAndStoreInvoiceJob` | `__construct(string $filePath, ?string $language = null, array $meta = [])` | `ShouldQueue`. `handle(InvoiceParserService, InvoiceImporter)`: `parseInvoice()`, `fetchResults()`, then `storeMany()`. Throws `RuntimeException` on a `failed` parse. `$language` is deprecated and ignored. Connection and queue come from `queue.*` config. `$timeout` = `queue.timeout` or polling wait + 60 (240 by default), `$tries` = `queue.tries` (default 1), `$backoff` = 60, `$failOnTimeout` = true. `failed()` logs the file path and error. |
 | `invoice-manager:import {path} {--sync} {--language=}` | Artisan | Without `--sync` it dispatches the job. With `--sync` it parses and stores inline, prints a table, and returns failure on any error. `--language` is deprecated and ignored. |
 | `Services\InvoiceImporter::store(array\|object $result, array $meta = []): Invoice` | One invoice element | Accepts an array or `stdClass`. Runs in `DB::transaction`, applies `on_duplicate`, stores parties, bank details, line items and tax details, loads the relations, fires `InvoiceImported`. |
 | `Services\InvoiceImporter::storeMany(array $resultArray, array $meta = []): Collection` | The whole `result` list | When there is more than one element, the job id becomes `"{jobId}-{index}"` per row. |
@@ -137,7 +139,8 @@ Subclass `SharpAPI\InvoiceManager\Nova\Invoice`, set `nova.resource` to it, and 
 
 ## Gotchas
 
-- **`fetchResults()` blocks and polls** until the parse finishes, for up to `SHARP_API_JOB_STATUS_POLLING_WAIT` seconds (default 180), then throws `SharpAPI\Core\Exceptions\ApiException`. Never call it in a web request. The job sets no `$timeout`, so run its worker with `--timeout` above the polling wait and keep the connection's `retry_after` above that, or the worker kills the job mid-poll.
+- **`fetchResults()` blocks and polls** until the parse finishes, for up to `SHARP_API_JOB_STATUS_POLLING_WAIT` seconds (default 180), then throws `SharpAPI\Core\Exceptions\ApiException`. Never call it in a web request. The job sets its own `$timeout` (`queue.timeout`, default polling wait + 60 = 240s), but a worker or Horizon supervisor `timeout` below it still kills the job mid-poll, and a `retry_after` below it hands the job to a second worker. Keep the worker / Horizon timeout and the connection's `retry_after` at or above the job timeout, and raise `queue.timeout` if you raise the polling wait explicitly.
+- **Keep `queue.tries` low.** Each attempt re-submits the file to SharpAPI and uses quota again. The default is 1; a timeout marks the job failed instead of retrying.
 - **A failed parse does not throw in the SDK.** `fetchResults()` returns a `SharpApiJob` with `status === 'failed'`. The package job and `--sync` command check for it; your own code must too.
 - **Local file paths only.** The parser reads the path with `file_get_contents()`. Storage disk keys, S3 paths and `UploadedFile` objects do not work, and the path must exist on the worker that runs the job.
 - **Use `json_decode($job->getResultJson(), true)` for arrays.** `getResultArray()` casts only the top level; nested values can stay `stdClass`. The importer normalizes objects itself, but your own code reading the result should use the JSON route.

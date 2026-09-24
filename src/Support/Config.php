@@ -50,4 +50,36 @@ final class Config
     {
         return (string) config('sharpapi-invoice-manager.import.on_duplicate', 'update');
     }
+
+    /**
+     * Seconds added to the SharpAPI polling wait when no explicit job timeout
+     * is configured.
+     */
+    public const JOB_TIMEOUT_MARGIN = 60;
+
+    /**
+     * The ParseAndStoreInvoiceJob timeout in seconds: queue.timeout when set,
+     * otherwise the parser's polling wait plus JOB_TIMEOUT_MARGIN.
+     */
+    public static function jobTimeout(): int
+    {
+        $timeout = config('sharpapi-invoice-manager.queue.timeout');
+
+        if ($timeout !== null && $timeout !== '') {
+            return max(1, (int) $timeout);
+        }
+
+        $pollingWait = (int) config('sharpapi-invoice-parser.api_job_status_polling_wait', 180);
+
+        return max(1, $pollingWait) + self::JOB_TIMEOUT_MARGIN;
+    }
+
+    /**
+     * How many times ParseAndStoreInvoiceJob may be attempted (queue.tries,
+     * default 1). Each attempt re-submits the invoice to SharpAPI.
+     */
+    public static function jobTries(): int
+    {
+        return max(1, (int) config('sharpapi-invoice-manager.queue.tries', 1));
+    }
 }

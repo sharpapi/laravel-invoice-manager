@@ -2,6 +2,12 @@
 
 All notable changes to `sharpapi/laravel-invoice-manager` will be documented in this file.
 
+## v1.2.1 - 2026-09-24
+
+- `ParseAndStoreInvoiceJob` now sets its own `$timeout`, so a worker's default 60 second timeout no longer kills it while `fetchResults()` polls SharpAPI. It comes from the new `queue.timeout` config (`INVOICE_MANAGER_QUEUE_TIMEOUT`) and defaults to the parser's `api_job_status_polling_wait` plus 60 seconds (240 by default). The worker / Horizon timeout and the connection's `retry_after` must still be at least this value.
+- The job now sets `$tries` from the new `queue.tries` config (`INVOICE_MANAGER_QUEUE_TRIES`, default 1), because every retry re-submits the invoice to SharpAPI and uses quota. It also sets `$backoff = 60` and `$failOnTimeout = true`.
+- The job logs its final failure (file path, meta and error) through a new `failed()` method.
+
 ## v1.2.0 - 2026-09-23
 
 - `ParseAndStoreInvoiceJob` and `invoice-manager:import --sync` now fail when SharpAPI reports the parse as `failed`. Before, the SDK returned the failed job without throwing and the job finished "successfully" with nothing stored.
